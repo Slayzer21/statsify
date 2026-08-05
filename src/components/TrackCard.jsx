@@ -60,9 +60,9 @@ const TrackCard = ({ track, rank, activeTrackId, isPlaying, onPlayToggle }) => {
       </div>
 
       <div className="track-meta">
-        {track.play_count && (
-          <span className="track-count-badge">
-            {track.play_count} kez
+        {track.played_at_relative && (
+          <span className="track-count-badge" style={{ backgroundColor: 'rgba(255, 255, 255, 0.08)', color: 'var(--color-text-muted)', fontSize: '0.75rem' }}>
+            {track.played_at_relative}
           </span>
         )}
         

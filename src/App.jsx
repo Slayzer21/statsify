@@ -9,7 +9,11 @@ import {
   getMyPlaylists,
   getTopTracksShortTerm,
   getTopArtistsShortTerm,
-  getRecentlyPlayedStats,
+  getTopTracksMediumTerm,
+  getTopArtistsMediumTerm,
+  getTopTracksLongTerm,
+  getTopArtistsLongTerm,
+  getRecentlyPlayed,
   getUserPlaylists,
   logout
 } from './spotify';
@@ -28,10 +32,11 @@ function App() {
   // Kullanıcı bilgileri ve istatistikleri
   const [user, setUser] = useState(null);
   const [playlists, setPlaylists] = useState([]);
+  const [recentlyPlayed, setRecentlyPlayed] = useState([]);
   const [stats, setStats] = useState({
-    day: { tracks: [], artists: [] },
-    week: { tracks: [], artists: [] },
-    month: { tracks: [], artists: [] }
+    month: { tracks: [], artists: [] },
+    sixMonths: { tracks: [], artists: [] },
+    allTime: { tracks: [], artists: [] }
   });
 
   // Arama sonuçları
@@ -90,19 +95,34 @@ function App() {
       const myPlaylists = await getMyPlaylists();
       setPlaylists(myPlaylists);
 
-      // 3. Son 1 Ay verilerini çek
+      // 3. Son çalınanları çek
+      const recent = await getRecentlyPlayed();
+      setRecentlyPlayed(recent);
+
+      // 4. Son 1 Ay verilerini çek
       const monthTracks = await getTopTracksShortTerm();
       const monthArtists = await getTopArtistsShortTerm();
 
-      // 4. Son 24 Saat ve Son 7 Gün verilerini son çalınanlardan hesapla
-      const recentlyPlayed = await getRecentlyPlayedStats();
+      // 5. Son 6 Ay verilerini çek
+      const sixMonthTracks = await getTopTracksMediumTerm();
+      const sixMonthArtists = await getTopArtistsMediumTerm();
+
+      // 6. Tüm Zamanlar verilerini çek
+      const allTimeTracks = await getTopTracksLongTerm();
+      const allTimeArtists = await getTopArtistsLongTerm();
 
       setStats({
-        day: recentlyPlayed.day,
-        week: recentlyPlayed.week,
         month: {
           tracks: monthTracks,
           artists: monthArtists
+        },
+        sixMonths: {
+          tracks: sixMonthTracks,
+          artists: sixMonthArtists
+        },
+        allTime: {
+          tracks: allTimeTracks,
+          artists: allTimeArtists
         }
       });
     } catch (err) {
@@ -181,10 +201,11 @@ function App() {
     setIsLoggedIn(false);
     setUser(null);
     setPlaylists([]);
+    setRecentlyPlayed([]);
     setStats({
-      day: { tracks: [], artists: [] },
-      week: { tracks: [], artists: [] },
-      month: { tracks: [], artists: [] }
+      month: { tracks: [], artists: [] },
+      sixMonths: { tracks: [], artists: [] },
+      allTime: { tracks: [], artists: [] }
     });
     setSearchedUser(null);
     setSearchedPlaylists([]);
@@ -273,6 +294,7 @@ function App() {
             <div style={{ animation: 'fadeIn 0.5s ease-out' }}>
               <Dashboard 
                 stats={stats} 
+                recentlyPlayed={recentlyPlayed}
                 playlists={playlists} 
                 activeTrackId={activeTrackId}
                 isPlaying={isPlaying}
@@ -291,13 +313,13 @@ function App() {
             <span>Statsify</span>
           </div>
           <h2 className="login-subtitle">
-            Spotify müzik alışkanlıklarını keşfet. Son 24 saat, son 7 gün ve son 1 aydaki en çok dinlediğin şarkıları, sanatçıları ve listelerini anında gör!
+            Spotify müzik alışkanlıklarını keşfet. Son çalınan şarkılarını, son 1 ay, 6 ay ve tüm zamanlardaki en çok dinlediğin şarkı ve sanatçıları anında gör!
           </h2>
 
           <div className="client-id-config glass-panel" style={{ textAlign: 'center', padding: '3rem 2rem' }}>
             <h3 style={{ justifyContent: 'center', marginBottom: '1rem' }}>🎉 Başlamaya Hazır!</h3>
             <p style={{ marginBottom: '2rem', fontSize: '1rem' }}>
-              Spotify hesabınızı güvenli bir şekilde bağlayarak son 24 saat, 7 gün ve 30 günlük dinleme alışkanlıklarınızı keşfedin.
+              Spotify hesabınızı güvenli bir şekilde bağlayarak son çalınanlarınızı, son 1 ay, 6 ay ve tüm zamanlardaki favori müziklerinizi keşfedin.
             </p>
             
             <button 
@@ -315,23 +337,23 @@ function App() {
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '1rem', width: '100%', marginTop: '3rem' }}>
             <div className="glass-panel" style={{ padding: '1rem' }}>
               <span style={{ fontSize: '1.5rem' }}>⏱️</span>
-              <h4 style={{ margin: '0.5rem 0 0.25rem 0', fontSize: '0.95rem' }}>24 Saatlik İstatistik</h4>
-              <p style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>Son 24 saatteki dinlemelerin</p>
+              <h4 style={{ margin: '0.5rem 0 0.25rem 0', fontSize: '0.95rem' }}>Son Çalınanlar</h4>
+              <p style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>Son dinlediğiniz 50 şarkının geçmişi</p>
             </div>
             <div className="glass-panel" style={{ padding: '1rem' }}>
               <span style={{ fontSize: '1.5rem' }}>📅</span>
-              <h4 style={{ margin: '0.5rem 0 0.25rem 0', fontSize: '0.95rem' }}>Haftalık İstatistik</h4>
-              <p style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>Son 7 günlük dinleme trendlerin</p>
+              <h4 style={{ margin: '0.5rem 0 0.25rem 0', fontSize: '0.95rem' }}>Aylık İstatistik</h4>
+              <p style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>Son 30 gündeki popüler tercihleriniz</p>
             </div>
             <div className="glass-panel" style={{ padding: '1rem' }}>
               <span style={{ fontSize: '1.5rem' }}>🔥</span>
-              <h4 style={{ margin: '0.5rem 0 0.25rem 0', fontSize: '0.95rem' }}>Aylık İstatistik</h4>
-              <p style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>Son 30 gündeki favorilerin</p>
+              <h4 style={{ margin: '0.5rem 0 0.25rem 0', fontSize: '0.95rem' }}>6 Aylık İstatistik</h4>
+              <p style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>Son 6 aydaki favori şarkı ve sanatçılar</p>
             </div>
             <div className="glass-panel" style={{ padding: '1rem' }}>
               <span style={{ fontSize: '1.5rem' }}>🔍</span>
-              <h4 style={{ margin: '0.5rem 0 0.25rem 0', fontSize: '0.95rem' }}>Profil Sorgulama</h4>
-              <p style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>Herhangi bir profilin listeleri</p>
+              <h4 style={{ margin: '0.5rem 0 0.25rem 0', fontSize: '0.95rem' }}>Tüm Zamanlar</h4>
+              <p style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>Spotify profilinizin tüm zamanlardaki enleri</p>
             </div>
           </div>
         </div>

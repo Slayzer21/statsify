@@ -267,104 +267,54 @@ export const getTopArtistsShortTerm = async () => {
   return data.items;
 };
 
-// Son Çalınanları Çek ve 24 Saat / 7 Gün Olarak Gruplayıp Hesapla
-export const getRecentlyPlayedStats = async () => {
-  const data = await spotifyFetch('v1/me/player/recently-played?limit=50');
-  const tracks = data.items; // play_history nesneleri listesi
+// Göreceli zaman biçimlendirici
+const formatRelativeTime = (dateString) => {
+  const now = new Date();
+  const playedAt = new Date(dateString);
+  const diffMs = now.getTime() - playedAt.getTime();
+  const diffMins = Math.floor(diffMs / (60 * 1000));
+  const diffHours = Math.floor(diffMs / (60 * 60 * 1000));
+  const diffDays = Math.floor(diffMs / (24 * 60 * 60 * 1000));
 
-  const now = new Date().getTime();
-  const MS_IN_DAY = 24 * 60 * 60 * 1000;
-  const MS_IN_WEEK = 7 * MS_IN_DAY;
-
-  // Zaman aralıklarına göre filtreleme
-  const tracks24h = tracks.filter(t => (now - new Date(t.played_at).getTime()) <= MS_IN_DAY);
-  const tracks7d = tracks.filter(t => (now - new Date(t.played_at).getTime()) <= MS_IN_WEEK);
-
-  // İstatistikleri hesapla
-  return {
-    day: await aggregateTracksAndArtists(tracks24h),
-    week: await aggregateTracksAndArtists(tracks7d)
-  };
+  if (diffMins < 1) return 'Az önce';
+  if (diffMins < 60) return `${diffMins} dakika önce`;
+  if (diffHours < 24) return `${diffHours} saat önce`;
+  if (diffDays === 1) return 'Dün';
+  return `${diffDays} gün önce`;
 };
 
-// Son dinlenenler listesinden en çok dinlenen şarkı ve sanatçıları hesaplayan fonksiyon
-const aggregateTracksAndArtists = async (playHistoryItems) => {
-  const trackCounts = {};
-  const artistCounts = {};
-
-  playHistoryItems.forEach(item => {
-    const track = item.track;
-    if (!track) return;
-    
-    // Şarkı sayımı
-    if (!trackCounts[track.id]) {
-      trackCounts[track.id] = {
-        track: track,
-        count: 0
-      };
-    }
-    trackCounts[track.id].count += 1;
-
-    // Sanatçı sayımı (Her şarkıda birden fazla sanatçı olabilir)
-    track.artists.forEach(artist => {
-      if (!artistCounts[artist.id]) {
-        artistCounts[artist.id] = {
-          id: artist.id,
-          name: artist.name,
-          external_urls: artist.external_urls,
-          count: 0,
-          images: [],
-          genres: []
-        };
-      }
-      artistCounts[artist.id].count += 1;
-    });
-  });
-
-  // Sanatçıların detaylarını (görsellerini ve türlerini) toplu olarak çek
-  const artistIds = Object.keys(artistCounts);
-  if (artistIds.length > 0) {
-    try {
-      // 50'şerli parçalar halinde al
-      const chunkSize = 50;
-      for (let i = 0; i < artistIds.length; i += chunkSize) {
-        const chunk = artistIds.slice(i, i + chunkSize);
-        const idsParam = chunk.join(',');
-        const artistsInfo = await spotifyFetch(`v1/artists?ids=${idsParam}`);
-        
-        artistsInfo.artists.forEach(fullArtist => {
-          if (fullArtist && artistCounts[fullArtist.id]) {
-            artistCounts[fullArtist.id].images = fullArtist.images || [];
-            artistCounts[fullArtist.id].genres = fullArtist.genres || [];
-            artistCounts[fullArtist.id].popularity = fullArtist.popularity;
-          }
-        });
-      }
-    } catch (err) {
-      console.error("Sanatçı detayları alınamadı:", err);
-    }
-  }
-
-  // Şarkıları dinlenme sayısına göre sırala
-  const sortedTracks = Object.values(trackCounts)
-    .sort((a, b) => b.count - a.count)
-    .map((item, index) => ({
+// Son Çalınanları Çek
+export const getRecentlyPlayed = async () => {
+  const data = await spotifyFetch('v1/me/player/recently-played?limit=50');
+  return data.items.map(item => {
+    if (!item.track) return null;
+    return {
       ...item.track,
-      play_count: item.count,
-      rank: index + 1
-    }));
+      played_at_relative: formatRelativeTime(item.played_at)
+    };
+  }).filter(t => t !== null);
+};
 
-  // Sanatçıları dinlenme sayısına göre sırala (en yüksekten en düşüğe o kişinin şarkıları kaç kez çalındı)
-  const sortedArtists = Object.values(artistCounts)
-    .sort((a, b) => b.count - a.count)
-    .map((artist, index) => ({
-      ...artist,
-      play_count: artist.count,
-      rank: index + 1
-    }));
+// Son 6 Ay (medium_term) En Çok Dinlenen Şarkıları Çek
+export const getTopTracksMediumTerm = async () => {
+  const data = await spotifyFetch('v1/me/top/tracks?time_range=medium_term&limit=50');
+  return data.items;
+};
 
-  return {
-    tracks: sortedTracks,
-    artists: sortedArtists
-  };
+// Son 6 Ay (medium_term) En Çok Dinlenen Sanatçıları Çek
+export const getTopArtistsMediumTerm = async () => {
+  const data = await spotifyFetch('v1/me/top/artists?time_range=medium_term&limit=50');
+  return data.items;
+};
+
+// Tüm Zamanlar (long_term) En Çok Dinlenen Şarkıları Çek
+export const getTopTracksLongTerm = async () => {
+  const data = await spotifyFetch('v1/me/top/tracks?time_range=long_term&limit=50');
+  return data.items;
+};
+
+// Tüm Zamanlar (long_term) En Çok Dinlenen Sanatçıları Çek
+export const getTopArtistsLongTerm = async () => {
+  const data = await spotifyFetch('v1/me/top/artists?time_range=long_term&limit=50');
+  return data.items;
 };

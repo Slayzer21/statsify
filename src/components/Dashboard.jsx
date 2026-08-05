@@ -6,13 +6,14 @@ import Loader from './Loader';
 import { getPlaylistTracks } from '../spotify';
 
 const Dashboard = ({ 
-  stats,         // { day: { tracks, artists }, week: { tracks, artists }, month: { tracks, artists } }
-  playlists,     // array
+  stats,             // { month: { tracks, artists }, sixMonths: { tracks, artists }, allTime: { tracks, artists } }
+  recentlyPlayed,    // array
+  playlists,         // array
   activeTrackId, 
   isPlaying, 
   onPlayToggle 
 }) => {
-  const [timeRange, setTimeRange] = useState('day'); // 'day', 'week', 'month'
+  const [timeRange, setTimeRange] = useState('recent'); // 'recent', 'month', 'sixMonths', 'allTime'
   const [contentType, setContentType] = useState('tracks'); // 'tracks', 'artists', 'playlists'
 
   // Çalma listesi içi şarkı detayı state'leri
@@ -23,11 +24,14 @@ const Dashboard = ({
 
   const handleTimeRangeChange = (range) => {
     setTimeRange(range);
+    // Eğer "Son Çalınanlar" sekmesi seçildiyse türü mecburen "Şarkılar" yapıyoruz
+    if (range === 'recent') {
+      setContentType('tracks');
+    }
   };
 
   const handleContentTypeChange = (type) => {
     setContentType(type);
-    // Sekme değiştiğinde çalma listesi detayı açıksa kapat
     setSelectedPlaylist(null);
     setPlaylistTracks([]);
   };
@@ -57,17 +61,18 @@ const Dashboard = ({
   let content = [];
   if (contentType === 'playlists') {
     content = playlists || [];
+  } else if (timeRange === 'recent') {
+    content = recentlyPlayed || [];
   } else {
     content = stats[timeRange]?.[contentType] || [];
   }
 
   const hasContent = content.length > 0;
 
-  // Eğer çalma listesi seçilmişse çalma listesinin içini göster
+  // Eğer çalma listesi detayı açık ise
   if (contentType === 'playlists' && selectedPlaylist) {
     return (
       <div className="tabs-container" style={{ animation: 'fadeIn 0.5s ease-out' }}>
-        {/* Geri Dön Butonu ve Başlık */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '1.5rem', borderBottom: '1px solid var(--color-border)', paddingBottom: '1rem', flexWrap: 'wrap' }}>
           <button className="btn btn-secondary" onClick={handleBackToPlaylists} style={{ padding: '0.5rem 1rem', fontSize: '0.9rem' }}>
             ← Çalma Listelerine Dön
@@ -111,20 +116,54 @@ const Dashboard = ({
 
   return (
     <div className="tabs-container">
-      {/* Üst Sekmeler: İçerik Türü */}
-      <div className="tab-row" style={{ marginBottom: '0.5rem' }}>
-        <button 
-          className={`tab-btn ${contentType === 'tracks' ? 'active' : ''}`}
-          onClick={() => handleContentTypeChange('tracks')}
-        >
-          🎵 En Çok Dinlenen Şarkılar
-        </button>
-        <button 
-          className={`tab-btn ${contentType === 'artists' ? 'active' : ''}`}
-          onClick={() => handleContentTypeChange('artists')}
-        >
-          🎤 En Çok Dinlenen Sanatçılar
-        </button>
+      {/* Üst Sekmeler: Zaman Aralığı (Çalma listesi seçilmemişse gösterilir) */}
+      {contentType !== 'playlists' && (
+        <div className="tab-row" style={{ alignSelf: 'center', marginBottom: '0.5rem' }}>
+          <button 
+            className={`tab-btn ${timeRange === 'recent' ? 'active' : ''}`}
+            onClick={() => handleTimeRangeChange('recent')}
+          >
+            ⏱️ Son Çalınanlar
+          </button>
+          <button 
+            className={`tab-btn ${timeRange === 'month' ? 'active' : ''}`}
+            onClick={() => handleTimeRangeChange('month')}
+          >
+            Son 1 Ay
+          </button>
+          <button 
+            className={`tab-btn ${timeRange === 'sixMonths' ? 'active' : ''}`}
+            onClick={() => handleTimeRangeChange('sixMonths')}
+          >
+            Son 6 Ay
+          </button>
+          <button 
+            className={`tab-btn ${timeRange === 'allTime' ? 'active' : ''}`}
+            onClick={() => handleTimeRangeChange('allTime')}
+          >
+            Tüm Zamanlar
+          </button>
+        </div>
+      )}
+
+      {/* Alt Sekmeler: İçerik Türü (Sadece istatistikler açıkken ve "Son Çalınanlar" sekmesi seçili değilken gösterilir) */}
+      <div className="tab-row" style={{ alignSelf: 'center' }}>
+        {timeRange !== 'recent' && (
+          <>
+            <button 
+              className={`tab-btn ${contentType === 'tracks' ? 'active' : ''}`}
+              onClick={() => handleContentTypeChange('tracks')}
+            >
+              🎵 Şarkılar
+            </button>
+            <button 
+              className={`tab-btn ${contentType === 'artists' ? 'active' : ''}`}
+              onClick={() => handleContentTypeChange('artists')}
+            >
+              🎤 Sanatçılar
+            </button>
+          </>
+        )}
         <button 
           className={`tab-btn ${contentType === 'playlists' ? 'active' : ''}`}
           onClick={() => handleContentTypeChange('playlists')}
@@ -132,37 +171,6 @@ const Dashboard = ({
           📂 Çalma Listeleri
         </button>
       </div>
-
-      {/* Alt Sekmeler: Zaman Aralığı (Çalma listeleri seçilmediyse gösterilir) */}
-      {contentType !== 'playlists' && (
-        <div className="tab-row">
-          <button 
-            className={`tab-btn ${timeRange === 'day' ? 'active' : ''}`}
-            onClick={() => handleTimeRangeChange('day')}
-          >
-            24 Saat
-          </button>
-          <button 
-            className={`tab-btn ${timeRange === 'week' ? 'active' : ''}`}
-            onClick={() => handleTimeRangeChange('week')}
-          >
-            7 Gün
-          </button>
-          <button 
-            className={`tab-btn ${timeRange === 'month' ? 'active' : ''}`}
-            onClick={() => handleTimeRangeChange('month')}
-          >
-            30 Gün
-          </button>
-        </div>
-      )}
-
-      {/* 30 Günlük İstatistikler İçin Küçük Bilgi Bildirimi */}
-      {contentType !== 'playlists' && timeRange === 'month' && (
-        <div style={{ fontSize: '0.8rem', color: 'var(--color-text-subtle)', textAlign: 'center', marginTop: '0.5rem' }}>
-          * Spotify API'si 30 günlük dinlemelerde resmi çalma sayısı vermez, sadece dinleme sıklığına göre sıralı getirir.
-        </div>
-      )}
 
       {/* İçerik Gösterimi */}
       <div style={{ marginTop: '2rem' }}>
@@ -180,23 +188,13 @@ const Dashboard = ({
                 />
               ))}
             </div>
-          ) : contentType === 'artists' ? (
+          ) : (
             <div className="results-grid">
               {content.map((artist, idx) => (
                 <ArtistCard 
                   key={`${artist.id}-${idx}`}
                   artist={artist} 
                   rank={idx + 1}
-                />
-              ))}
-            </div>
-          ) : (
-            <div className="results-grid">
-              {content.map((playlist, idx) => (
-                <PlaylistCard 
-                  key={`${playlist.id}-${idx}`}
-                  playlist={playlist}
-                  onSelect={() => handlePlaylistSelect(playlist)}
                 />
               ))}
             </div>
@@ -219,10 +217,10 @@ const Dashboard = ({
             <h3>Gösterilecek Veri Bulunamadı</h3>
             <p style={{ marginTop: '0.5rem', fontSize: '0.9rem' }}>
               {contentType === 'playlists' 
-                ? 'Herkese açık veya kütüphanenizde kayıtlı çalma listesi bulunmuyor.'
-                : timeRange === 'day' || timeRange === 'week'
-                  ? 'Spotify dinleme geçmişinizde bu aralıkta şarkı bulunamadı (Recently Played listesi kısıtlıdır). Biraz müzik dinledikten sonra tekrar deneyin!'
-                  : 'Son 30 günde yeterli düzeyde müzik dinleme geçmişiniz oluşmamış görünüyor.'}
+                ? 'Kütüphanenizde kayıtlı çalma listesi bulunmuyor.'
+                : timeRange === 'recent'
+                  ? 'Son çalma geçmişiniz alınamadı. Biraz müzik dinledikten sonra sayfayı yenileyin!'
+                  : 'Seçilen zaman aralığında dinleme geçmişiniz bulunmuyor.'}
             </p>
           </div>
         )}

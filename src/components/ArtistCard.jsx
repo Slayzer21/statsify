@@ -39,27 +39,19 @@ const ArtistCard = ({ artist, rank }) => {
       <h3 className="artist-name" title={artist.name}>{artist.name}</h3>
       <p className="artist-genres" title={artist.genres?.join(', ') || ''}>{genres}</p>
 
-      {/* Eğer local hesaplamadan dinlenme adeti varsa göster */}
-      {artist.play_count !== undefined ? (
-        <span className="track-count-badge" style={{ marginBottom: '1rem' }}>
-          {artist.play_count} şarkı dinlendi
-        </span>
-      ) : (
-        /* Yoksa spotify popülaritesini göster */
-        artist.popularity !== undefined && (
-          <div className="popularity-container">
-            <div className="popularity-label">
-              <span>Popülarite</span>
-              <span>%{artist.popularity}</span>
-            </div>
-            <div className="popularity-bar">
-              <div 
-                className="popularity-fill" 
-                style={{ width: `${artist.popularity}%` }}
-              ></div>
-            </div>
+      {artist.popularity !== undefined && (
+        <div className="popularity-container" style={{ marginBottom: '1.25rem' }}>
+          <div className="popularity-label">
+            <span>Popülarite</span>
+            <span>%{artist.popularity}</span>
           </div>
-        )
+          <div className="popularity-bar">
+            <div 
+              className="popularity-fill" 
+              style={{ width: `${artist.popularity}%` }}
+            ></div>
+          </div>
+        </div>
       )}
 
       {artistUrl && (
